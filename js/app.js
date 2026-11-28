@@ -980,6 +980,5 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // Mulai render pertama dan pusatkan pohon
-  centerTree();
   renderTree();
 });
