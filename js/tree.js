@@ -7,13 +7,11 @@
 class FamilyTree {
   constructor(initialPersons = []) {
     this.persons = new Map();
-    this.customPositions = new Map(); // Untuk menyimpan posisi custom drag-and-drop
     this.load(initialPersons);
   }
 
   load(personsArray) {
     this.persons.clear();
-    this.customPositions.clear();
     if (Array.isArray(personsArray)) {
       personsArray.forEach(p => {
         // Tanggal lahir lengkap (data lama hanya punya birthYear & birthMonth)
@@ -43,22 +41,12 @@ class FamilyTree {
           parentIds: Array.isArray(p.parentIds) ? p.parentIds : [],
           childrenIds: Array.isArray(p.childrenIds) ? p.childrenIds : []
         });
-
-        // Posisi hasil drag lama (customX/customY) sengaja diabaikan:
-        // kartu yang di-drag selalu kembali ke tata letak otomatis.
       });
     }
   }
 
   getAll() {
-    return Array.from(this.persons.values()).map(p => {
-      const custom = this.customPositions.get(p.id);
-      return {
-        ...p,
-        customX: custom ? custom.x : undefined,
-        customY: custom ? custom.y : undefined
-      };
-    });
+    return Array.from(this.persons.values()).map(p => ({ ...p }));
   }
 
   get(id) {
@@ -79,7 +67,7 @@ class FamilyTree {
       const byDate = pd ? window.ShioModule.getShioForDate(data.birthDate) : null;
       shio = byDate
         ? byDate.shio
-        : window.ShioModule.getShioInfo(birthYear, data.manualAnimal, data.manualElement);
+        : window.ShioModule.getShioInfo(birthYear);
     }
     const person = {
       id,
@@ -153,17 +141,8 @@ class FamilyTree {
       }
     });
 
-    this.customPositions.delete(id);
     this.persons.delete(id);
     return true;
-  }
-
-  setCustomPosition(id, x, y) {
-    this.customPositions.set(id, { x, y });
-  }
-
-  clearCustomPositions() {
-    this.customPositions.clear();
   }
 
   /**
@@ -573,18 +552,7 @@ class FamilyTree {
     const couplePositions = new Map();
 
     units.forEach(u => {
-      // Periksa apakah ada posisi manual custom dari drag-and-drop
-      const firstPerson = u.persons[0];
-      const customPos = this.customPositions.get(firstPerson.id);
-
-      if (customPos) {
-        // Jika ada posisi custom, gunakan posisi manual
-        u.x = customPos.x;
-        u.y = customPos.y;
-        u.centerX = u.x + (u.width / 2);
-      } else {
-        u.x = u.centerX - (u.width / 2);
-      }
+      u.x = u.centerX - (u.width / 2);
 
       if (u.isCouple) {
         const [p1, p2] = u.persons;

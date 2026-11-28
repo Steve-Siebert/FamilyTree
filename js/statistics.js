@@ -7,7 +7,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const animals = window.ShioModule.SHIO_ANIMALS;
   const elements = Object.values(window.ShioModule.SHIO_ELEMENTS)
     .sort((a, b) => a.index - b.index);
-  console.log(elements);
   const button = document.getElementById('btn-statistics');
   const modal = document.getElementById('statistics-modal');
   const closeButton = document.getElementById('btn-close-statistics');

@@ -34,31 +34,6 @@ const SHIO_ELEMENTS = {
   WATER: { index: 4, name: 'Air', color: '#0284c7', bg: '#e0f2fe', border: '#7dd3fc', icon: '💧' }
 };
 
-// 1D Map Titik Tengah Y untuk 12 Hewan Shio (Baris 0 - 11 pada shio.png)
-const SHIO_Y = [
-  53.1,   // 0: Tikus
-  138.0,  // 1: Kerbau
-  221.5,  // 2: Macan
-  304.5,  // 3: Kelinci
-  389.6,  // 4: Naga
-  473.2,  // 5: Ular
-  557.4,  // 6: Kuda
-  641.1,  // 7: Kambing
-  725.5,  // 8: Monyet
-  809.8,  // 9: Ayam
-  893.1,  // 10: Anjing
-  977.5   // 11: Babi
-];
-
-// 1D Map Titik Tengah X untuk 5 Elemen (Kolom 0 - 4 pada shio.png)
-const ELEMENT_X = [
-  64.4,   // 0: Kayu (Wood)
-  175.5,  // 1: Api (Fire)
-  289.3,  // 2: Tanah (Earth)
-  399.3,  // 3: Logam (Metal)
-  511.5   // 4: Air (Water)
-];
-
 /**
  * Menghitung Shio Hewan berdasarkan tahun
  * Rumus: ((tahun - 4) % 12 + 12) % 12
@@ -104,23 +79,16 @@ function getShioInfo(year, manualAnimalIdx = null, manualElementIdx = null) {
     element = calculateElement(y);
   }
 
-  const label = `${animal.name} ${element.name} (${y})`;
-  const spriteStyle = getSpriteStyle(animal.index, element.index);
-
   return {
     year: y,
     animalIndex: animal.index,
     animalName: animal.name,
-    animalEmoji: animal.emoji,
     elementIndex: element.index,
     elementName: element.name,
     elementColor: element.color,
     elementBg: element.bg,
     elementBorder: element.border,
-    elementIcon: element.icon,
-    label: label,
-    imageUrl: spriteStyle.imageUrl,
-    spriteStyle: spriteStyle
+    elementIcon: element.icon
   };
 }
 
@@ -138,8 +106,7 @@ function getSpriteStyle(animalIndex, elementIndex) {
     backgroundImage: `url('${imgUrl}')`,
     backgroundSize: "contain",
     backgroundPosition: "center center",
-    backgroundRepeat: "no-repeat",
-    imageUrl: imgUrl
+    backgroundRepeat: "no-repeat"
   };
 }
 
@@ -150,21 +117,10 @@ function getSpriteStyle(animalIndex, elementIndex) {
  */
 function getJanFebShioOptions(year) {
   const y = parseInt(year, 10) || new Date().getFullYear();
-  const before = getShioInfo(y - 1);
-  const after = getShioInfo(y);
-
   return {
     year: y,
-    beforeImlek: {
-      ...before,
-      badgeText: "Sebelum Imlek (Tahun Lalu)",
-      description: `Lahir sebelum Tahun Baru Imlek ${y}`
-    },
-    afterImlek: {
-      ...after,
-      badgeText: "Sesudah Imlek (Tahun Baru)",
-      description: `Lahir setelah Tahun Baru Imlek ${y}`
-    }
+    beforeImlek: getShioInfo(y - 1),
+    afterImlek: getShioInfo(y)
   };
 }
 
@@ -282,7 +238,7 @@ function getImlekDate(year) {
  *  - shio: info shio (berdasarkan tahun Imlek, bukan tahun Masehi)
  *  - imlek: tanggal Imlek tahun tersebut (hanya untuk lahir Jan/Feb) atau null
  *  - isBeforeImlek: true jika lahir sebelum Imlek tahun itu
- *  - nearImlek: true jika lahir dalam jarak 1 hari dari Imlek (perlu dikonfirmasi manual)
+ *  - nearImlek: true jika lahir dalam jarak 1 hari dari Imlek (UI menampilkan pengingat)
  * Mengembalikan null jika tanggal tidak valid, atau jika Imlek tidak dapat dihitung (Jan/Feb).
  */
 function getShioForDate(dateStr) {

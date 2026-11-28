@@ -13,13 +13,15 @@ Kid-friendly family tree web app ("Pohon Keluarga Shio Ceria"). Each person gets
 
 | File | Responsibility |
 | --- | --- |
-| `index.html` | Layout: header toolbar, canvas, popover menu, add/edit modal, toast container. Scripts load in order: `shio.js`, `tree.js`, `storage.js`, `export-image.js`, `app.js`. |
+| `index.html` | Layout: header toolbar, canvas, popover menu, add/edit modal, statistics modal (its CSS is an inline `<style>` block in the head), toast container. Scripts load in order: `shio.js`, `tree.js`, `storage.js`, `export-image.js`, `layout-centering.js`, `statistics.js`, `app.js`. |
 | `css/style.css` | Pastel kid-friendly theme (Fredoka font), cards, modal, popover, animations. |
 | `js/shio.js` | Shio/element maths, sprite paths, birth-date parsing/formatting, Imlek detection. Exposes `window.ShioModule`. |
-| `js/tree.js` | `FamilyTree` class: persons, relations (spouse/child/parent), delete cleanup, generation levels, collision-free layout (`calculateLayout`). Exposes `window.FamilyTree`. |
+| `js/tree.js` | `FamilyTree` class: persons, relations (spouse/child/parent), delete cleanup, generation levels, base collision-free layout (`calculateLayout`). Exposes `window.FamilyTree`. |
+| `js/layout-centering.js` | IIFE that **wraps `FamilyTree.prototype.calculateLayout`**: overrides unit/card sizes with the real CSS sizes (180×185 cards, 436×209 couples) and re-centres every parent unit over its actual child card(s), bottom-up. Must load after `tree.js` and before `app.js`. |
 | `js/storage.js` | localStorage autosave, JSON export/import, sample family. Exposes `window.StorageModule`. |
 | `js/export-image.js` | PNG export via html2canvas (see below). Also hosts `showToast`. Exposes `window.ExportImageModule`. |
-| `js/app.js` | Controller: rendering, SVG connectors, drag-and-drop of cards, pan/zoom, popover, modal form, header buttons. |
+| `js/statistics.js` | "Statistik" modal: shio × element count table built from localStorage data (re-normalised through `FamilyTree`). Self-contained (`DOMContentLoaded` listener), no exports. |
+| `js/app.js` | Controller: rendering, SVG connectors, drag-and-drop of cards, pan/zoom/fit, popover, modal form, header buttons. |
 
 ## Data model (`Person`)
 
@@ -31,7 +33,7 @@ Kid-friendly family tree web app ("Pohon Keluarga Shio Ceria"). Each person gets
   "birthDate": "1990-04-12",
   "birthYear": 1990,
   "birthMonth": 4,
-  "shio": { "animalIndex": 6, "elementIndex": 3, "animalName": "Kuda", "elementName": "Logam", "year": 1990, "...": "colors/icons" },
+  "shio": { "year": 1990, "animalIndex": 6, "animalName": "Kuda", "elementIndex": 3, "elementName": "Logam", "elementColor": "...", "elementBg": "...", "elementBorder": "...", "elementIcon": "..." },
   "spouseId": "p_yyy | null",
   "parentIds": [],
   "childrenIds": []
@@ -40,7 +42,7 @@ Kid-friendly family tree web app ("Pohon Keluarga Shio Ceria"). Each person gets
 
 - `birthDate` (`YYYY-MM-DD`) is the source of truth. `birthYear`/`birthMonth` are derived from it and kept for compatibility.
 - **Legacy data** (older JSON/localStorage) only has `birthYear` + `birthMonth` and `birthDate: null`. It still loads; the card shows "Tahun YYYY". When such a person is edited, the date field is pre-filled with the 15th as an *approximation* and is **not** saved as a real birth date unless the user changes it.
-- `shio` is stored per person so a manual Imlek choice survives reloads. `FamilyTree.load()` rebuilds the full shio object from the stored `animalIndex`/`elementIndex`.
+- `shio` is stored per person so a manual Imlek choice survives reloads. `FamilyTree.load()` rebuilds the full shio object from the stored `animalIndex`/`elementIndex`. Sprite helpers are not part of the shio object; use `ShioModule.getSpriteStyle(animalIndex, elementIndex)`.
 - Storage key: `famtree_data_v1`.
 
 ## Shio rules
@@ -59,10 +61,11 @@ Kid-friendly family tree web app ("Pohon Keluarga Shio Ceria"). Each person gets
 
 ## Rendering & interaction
 
-- `tree.calculateLayout()` builds "units" (a couple or a single person), assigns generation levels, sizes subtrees bottom-up, places children under their parents, then pushes cousins apart.
-- `app.js#renderTree()` draws units as absolutely positioned DOM nodes, measures real card sizes from the DOM, then draws orthogonal connectors in `#tree-svg-layer` (from the heart of a couple down to each child). Connectors are redrawn live while dragging.
-- Pan/zoom is a CSS transform on `#tree-viewport` (scale 0.35–2.5). Mouse events only; there is no touch support yet.
-- Dragging a card/couple is temporary: on release it springs back (elastic ease, ~500ms) to its auto-layout position (`unit.homeX/homeY`). Positions are never saved; `customX/customY` in old saved data are ignored on load. `moveUnitTo()` moves a unit and redraws connectors, `snapBack()` animates the return.
+- `tree.calculateLayout()` builds "units" (a couple or a single person), assigns generation levels, sizes subtrees bottom-up, places children under their parents, then pushes cousins apart. `layout-centering.js` then post-processes the result (real card geometry, parents centred over the real child card). The geometry constants in `tree.js` (e.g. couple width/offsets) are therefore superseded by the ones in `layout-centering.js`.
+- `app.js#renderTree()` draws units as absolutely positioned DOM nodes, measures real card sizes from the DOM, draws orthogonal connectors in `#tree-svg-layer` (from the heart of a couple down to each child), and finishes with `fitTreeToCanvas()`. Connectors are redrawn live while dragging.
+- Pan/zoom is a CSS transform on `#tree-viewport`; the `scale`/`panX`/`panY` state lives in `app.js`. Wheel/buttons clamp scale to 0.35–2.5, but `fitTreeToCanvas()` may go below 0.35 so very large trees fit (it writes the same state, so later pan/zoom stay in sync). Mouse events only; there is no touch support yet.
+- "Rapikan Otomatis" and the 🎯 button both just re-fit the view; "Rapikan Otomatis" also re-renders. There is no manual-position state any more.
+- Dragging a card/couple is temporary: on release it springs back (elastic ease, ~500ms) to its auto-layout position (`unit.homeX/homeY`). Positions are never saved; `customX/customY` in old saved data/JSON are simply ignored. `moveUnitTo()` moves a unit and redraws connectors, `snapBack()` animates the return.
 - The first launch with empty storage loads `StorageModule.getSampleData()`; there is no "Contoh Pohon" button any more.
 
 ## Image export (`export-image.js`)
@@ -81,3 +84,5 @@ Kid-friendly family tree web app ("Pohon Keluarga Shio Ceria"). Each person gets
 
 - No touch/mobile gestures; no undo/redo; no search.
 - Imlek table may be a day off in rare edge years (see above).
+- Geometry constants are duplicated between `tree.js` and `layout-centering.js`; merging the patch into `tree.js` would remove the monkey-patch.
+- Statistics CSS lives inline in `index.html` rather than in `css/style.css`.

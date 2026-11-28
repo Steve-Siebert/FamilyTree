@@ -116,14 +116,6 @@ body {
   background: #059669;
 }
 
-.btn-purple {
-  background: #8b5cf6;
-  color: #ffffff;
-}
-.btn-purple:hover {
-  background: #7c3aed;
-}
-
 .btn-indigo {
   background: #6366f1;
   color: #ffffff;
@@ -141,22 +133,6 @@ body {
   background: #f8fafc;
   color: #1e293b;
   border-color: #94a3b8;
-}
-
-.btn-amber {
-  background: #f59e0b;
-  color: #ffffff;
-}
-.btn-amber:hover {
-  background: #d97706;
-}
-
-.btn-danger {
-  background: #ef4444;
-  color: #ffffff;
-}
-.btn-danger:hover {
-  background: #dc2626;
 }
 
 /* ==========================================================================
@@ -218,21 +194,9 @@ body {
   transition: stroke 0.3s ease;
 }
 
-.tree-path-dashed {
-  stroke-dasharray: 6 4;
-}
-
 /* ==========================================================================
    Kartu Anggota Keluarga (Person Card)
    ========================================================================== */
-.generation-row {
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  gap: 48px;
-  position: absolute;
-}
-
 .couple-group {
   display: flex;
   align-items: center;
@@ -560,7 +524,7 @@ body {
   margin-bottom: 6px;
 }
 
-.form-input, .form-select {
+.form-input {
   width: 100%;
   padding: 10px 16px;
   border-radius: 14px;
@@ -573,7 +537,7 @@ body {
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.form-input:focus, .form-select:focus {
+.form-input:focus {
   border-color: #3b82f6;
   box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
 }

@@ -61,7 +61,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const genderFemaleBtn = document.getElementById('gender-female-btn');
   const janFebBanner = document.getElementById('jan-feb-banner');
   const shioCompareGrid = document.getElementById('shio-compare-grid');
-  const selectedShioPreview = document.getElementById('selected-shio-preview');
   const previewAvatar = document.getElementById('preview-avatar');
   const previewTitle = document.getElementById('preview-title');
   const previewDesc = document.getElementById('preview-desc');
@@ -87,7 +86,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 1. Hitung tata letak hierarkis menggunakan algoritma di tree.js
     currentLayout = tree.calculateLayout();
-    const { units, nodePositions, couplePositions } = currentLayout;
+    const { units } = currentLayout;
 
     // Simpan posisi asal tiap unit: setelah di-drag, kartu akan kembali ke sini
     units.forEach(u => {
@@ -328,7 +327,7 @@ document.addEventListener('DOMContentLoaded', () => {
     card.dataset.id = person.id;
 
     const shio = person.shio || window.ShioModule.getShioInfo(person.birthYear);
-    const spriteStyle = window.ShioModule.getSpriteStyle(shio.animalIndex, shio.elementIndex, 82);
+    const spriteStyle = window.ShioModule.getSpriteStyle(shio.animalIndex, shio.elementIndex);
 
     const genderSymbol = person.gender === 'female' ? '♀' : '♂';
     const genderClass = person.gender;
@@ -736,7 +735,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const card = document.createElement('div');
     card.className = 'shio-choice-card';
 
-    const spriteStyle = window.ShioModule.getSpriteStyle(shioInfo.animalIndex, shioInfo.elementIndex, 58);
+    const spriteStyle = window.ShioModule.getSpriteStyle(shioInfo.animalIndex, shioInfo.elementIndex);
 
     card.innerHTML = `
       <div class="choice-tag">${tagLabel}</div>
@@ -764,7 +763,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function applySelectedShio(shioInfo) {
     currentFormShio = shioInfo;
-    const spriteStyle = window.ShioModule.getSpriteStyle(shioInfo.animalIndex, shioInfo.elementIndex, 54);
+    const spriteStyle = window.ShioModule.getSpriteStyle(shioInfo.animalIndex, shioInfo.elementIndex);
 
     previewAvatar.style.borderColor = shioInfo.elementBorder;
     previewAvatar.innerHTML = `
@@ -902,17 +901,17 @@ document.addEventListener('DOMContentLoaded', () => {
     const availableWidth = Math.max(1, canvas.clientWidth - padding * 2);
     const availableHeight = Math.max(1, canvas.clientHeight - padding * 2);
 
-    // Deliberately allow the scale to become very small for large trees so all
-    // cards remain visible instead of imposing the regular zoom-out minimum.
-    const scale = Math.min(
+    // Skala boleh sangat kecil untuk pohon besar agar semua kartu tetap terlihat
+    // (tidak dibatasi batas zoom-out biasa). Simpan ke state agar pan/zoom berikutnya sinkron.
+    scale = Math.min(
       2.5,
       availableWidth / contentWidth,
       availableHeight / contentHeight
     );
-    const panX = (canvas.clientWidth - contentWidth * scale) / 2 - bounds.left * scale;
-    const panY = (canvas.clientHeight - contentHeight * scale) / 2 - bounds.top * scale;
+    panX = (canvas.clientWidth - contentWidth * scale) / 2 - bounds.left * scale;
+    panY = (canvas.clientHeight - contentHeight * scale) / 2 - bounds.top * scale;
 
-    viewport.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+    updateViewportTransform();
   }
 
   canvasContainer.addEventListener('mousedown', (e) => {
@@ -950,12 +949,9 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   document.getElementById('btn-zoom-reset').addEventListener('click', () => requestAnimationFrame(fitTreeToCanvas));
 
-  // Tombol Rapikan Otomatis (Auto Arrange)
+  // Tombol Rapikan Otomatis: gambar ulang pohon dengan tata letak otomatis lalu sesuaikan agar muat di kanvas
   function autoArrangeTree() {
-    tree.clearCustomPositions();
-    window.StorageModule.saveToStorage(tree.getAll());
     renderTree();
-    centerTree();
     window.ExportImageModule.showToast('✨ Tata letak pohon berhasil dirapikan otomatis!');
   }
 
@@ -971,7 +967,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // ==========================================================================
-  // Header Actions (Simpan, Buka JSON, Unduh Gambar, Muat Contoh)
+  // Header Actions (Simpan, Buka JSON, Unduh Gambar)
   // ==========================================================================
   document.getElementById('btn-add-root').addEventListener('click', () => {
     openModal('add_first');
@@ -1001,7 +997,6 @@ document.addEventListener('DOMContentLoaded', () => {
         tree.load(data);
         window.StorageModule.saveToStorage(data);
         renderTree();
-        centerTree();
         window.ExportImageModule.showToast('📂 Data silsilah berhasil dimuat!');
       }
     });
