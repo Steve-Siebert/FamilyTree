@@ -12,15 +12,6 @@
   const COUPLE_HEIGHT = CARD_HEIGHT + 24; // Includes vertical padding and border
   const originalCalculateLayout = window.FamilyTree.prototype.calculateLayout;
 
-  // Keep the existing stylesheet, but make all cards uniform and keep the
-  // longest zodiac/element label (Kambing Logam) on one line.
-  const style = document.createElement('style');
-  style.textContent = `
-    .person-card { width: ${CARD_WIDTH}px; height: ${CARD_HEIGHT}px; min-height: ${CARD_HEIGHT}px; flex: 0 0 ${CARD_WIDTH}px; }
-    .shio-badge { max-width: none; white-space: nowrap; flex-shrink: 0; font-size: 11px; gap: 4px; padding-left: 7px; padding-right: 7px; }
-  `;
-  document.head.appendChild(style);
-
   function syncUnitPositions(layout, unit) {
     unit.x = unit.centerX - unit.width / 2;
 
