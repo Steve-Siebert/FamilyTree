@@ -10,10 +10,10 @@
   --bg-canvas: #f8fafc;
   --card-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
   --card-hover-shadow: 0 20px 30px -10px rgba(59, 130, 246, 0.2);
-  --male-color: #0284c7;
+  --male-color: rgb(1, 38, 160);
   --male-bg: #f0f9ff;
-  --male-border: #7dd3fc;
-  --female-color: #db2777;
+  --male-border: #0b41c3;
+  --female-color: #e241ac;
   --female-bg: #fdf2f8;
   --female-border: #f472b6;
   --font-main: 'Fredoka', 'Quicksand', sans-serif;
