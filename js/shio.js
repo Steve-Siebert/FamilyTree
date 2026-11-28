@@ -29,7 +29,7 @@ const SHIO_ANIMALS = [
 const SHIO_ELEMENTS = {
   WOOD: { index: 0, name: 'Kayu', color: '#16a34a', bg: '#dcfce7', border: '#86efac', icon: '🌱' },
   FIRE: { index: 1, name: 'Api', color: '#dc2626', bg: '#fee2e2', border: '#fca5a5', icon: '🔥' },
-  EARTH: { index: 2, name: 'Tanah', color: '#854d0e', bg: '#fef3c7', border: '#fde68a', icon: '⛰️' },
+  EARTH: { index: 2, name: 'Tanah', color: '#854d0e', bg: '#e6dbb0', border: '#fde68a', icon: '⛰️' },
   METAL: { index: 3, name: 'Logam', color: '#d97706', bg: '#fef9c3', border: '#fcd34d', icon: '⚔️' },
   WATER: { index: 4, name: 'Air', color: '#0284c7', bg: '#e0f2fe', border: '#7dd3fc', icon: '💧' }
 };
