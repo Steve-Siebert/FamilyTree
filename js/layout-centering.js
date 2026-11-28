@@ -14,13 +14,25 @@
     const COUPLE_CARD_OFFSET = 14;
     const maxLevel = Math.max(...layout.units.map(unit => unit.level));
 
-    // Work from the deepest generation up so each parent is centered on the
-    // final positions of its children, including any centering below it.
+    // Work from the deepest generation up. Use the actual child-card centers,
+    // not the centers of their subtrees or couple units. This also handles a
+    // single child and married children whose biological card is not the unit
+    // center.
     for (let level = maxLevel - 1; level >= 0; level--) {
       layout.units
         .filter(unit => unit.level === level && unit.childrenUnits.length > 0)
         .forEach(unit => {
-          const childCenters = unit.childrenUnits.map(child => child.centerX);
+          const parentIds = new Set(unit.persons.map(person => person.id));
+          const childCenters = unit.childrenUnits.map(childUnit => {
+            const biologicalChild = childUnit.persons.find(person =>
+              person.parentIds.some(parentId => parentIds.has(parentId))
+            );
+            const childPosition = biologicalChild
+              ? layout.nodePositions.get(biologicalChild.id)
+              : null;
+            return childPosition ? childPosition.centerX : childUnit.centerX;
+          });
+
           const left = Math.min(...childCenters);
           const right = Math.max(...childCenters);
           unit.centerX = (left + right) / 2;
