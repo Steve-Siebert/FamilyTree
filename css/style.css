@@ -116,14 +116,6 @@ body {
   background: #059669;
 }
 
-.btn-indigo {
-  background: #6366f1;
-  color: #ffffff;
-}
-.btn-indigo:hover {
-  background: #4f46e5;
-}
-
 .btn-outline {
   background: #ffffff;
   color: #475569;

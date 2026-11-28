@@ -949,17 +949,6 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   document.getElementById('btn-zoom-reset').addEventListener('click', () => requestAnimationFrame(fitTreeToCanvas));
 
-  // Tombol Rapikan Otomatis: gambar ulang pohon dengan tata letak otomatis lalu sesuaikan agar muat di kanvas
-  function autoArrangeTree() {
-    renderTree();
-    window.ExportImageModule.showToast('✨ Tata letak pohon berhasil dirapikan otomatis!');
-  }
-
-  const btnAutoArrange = document.getElementById('btn-auto-arrange');
-  if (btnAutoArrange) {
-    btnAutoArrange.addEventListener('click', autoArrangeTree);
-  }
-
   canvasContainer.addEventListener('click', (e) => {
     if (!e.target.closest('.person-card') && !e.target.closest('.couple-group') && !e.target.closest('.action-popover')) {
       closePopover();

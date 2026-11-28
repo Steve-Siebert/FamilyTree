@@ -11,7 +11,7 @@ Seluruh antarmuka dan pesan aplikasi ditulis dalam bahasa Indonesia.
 - Penentuan hewan shio dan elemen otomatis dari tanggal lahir lengkap
 - Pergantian shio pada Januari/Februari dideteksi otomatis berdasarkan tanggal Tahun Baru Imlek
 - Tampilan silsilah otomatis yang tidak saling bertabrakan, dengan induk dipusatkan tepat di atas kartu anak
-- Pan, zoom, dan tombol pusatkan/rapikan; pohon otomatis disesuaikan agar muat di layar setiap kali digambar ulang
+- Pan, zoom, dan tombol pusatkan; pohon otomatis disesuaikan agar muat di layar setiap kali digambar ulang
 - Geser kartu dengan efek karet: setelah dilepas, kartu melenting kembali ke posisi semula (posisi tidak disimpan)
 - Statistik jumlah anggota menurut shio dan elemen
 - Penyimpanan otomatis di `localStorage` browser
@@ -49,7 +49,7 @@ Kemudian buka alamat yang ditampilkan oleh `serve`.
 3. Isi nama, jenis kelamin, dan tanggal lahir.
 4. Klik kartu anggota untuk membuka menu pasangan, anak, orang tua, edit, atau hapus.
 5. Gunakan zoom atau geser tampilan untuk menjelajahi pohon. Kartu yang digeser akan kembali ke tempatnya saat dilepas.
-6. Gunakan **Rapikan Otomatis** untuk menggambar ulang pohon dan menyesuaikannya agar muat di layar.
+6. Gunakan tombol 🎯 untuk memusatkan dan menyesuaikan pohon agar muat di layar.
 7. Gunakan **Statistik** untuk melihat tabel jumlah anggota menurut shio dan elemen.
 
 ### Menyimpan dan Membuka Data
