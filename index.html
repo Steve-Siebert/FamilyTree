@@ -6,6 +6,91 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Pohon Keluarga Shio Ceria 🌳</title>
   <link rel="stylesheet" href="css/style.css">
+  <style>
+    .statistics-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(4px);
+    }
+
+    .statistics-overlay.active { display: flex; }
+
+    .statistics-modal {
+      width: min(1120px, 100%);
+      max-height: 90vh;
+      overflow: auto;
+      padding: 24px;
+      border: 2px solid #e2e8f0;
+      border-radius: 24px;
+      background: #fff;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.3);
+    }
+
+    .statistics-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .statistics-title {
+      color: #0f172a;
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .statistics-close {
+      flex: 0 0 36px;
+      width: 36px;
+      height: 36px;
+      border: 0;
+      border-radius: 50%;
+      background: #f1f5f9;
+      color: #475569;
+      font-size: 20px;
+      cursor: pointer;
+    }
+
+    .statistics-table-wrap { overflow-x: auto; }
+
+    .statistics-table {
+      width: 100%;
+      min-width: 880px;
+      border-collapse: separate;
+      border-spacing: 3px;
+      text-align: center;
+    }
+
+    .statistics-table th,
+    .statistics-table td {
+      min-width: 56px;
+      padding: 9px 5px;
+      border-radius: 8px;
+      background: #f8fafc;
+      color: #334155;
+    }
+
+    .statistics-table thead th {
+      background: #eff6ff;
+      color: #1e40af;
+      font-size: 12px;
+    }
+
+    .statistics-table tbody th {
+      min-width: 90px;
+      background: #fef3c7;
+      text-align: left;
+    }
+
+    .statistics-table td { font-weight: 700; }
+  </style>
   <!-- html2canvas untuk unduh gambar pohon beresolusi tinggi -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 </head>
@@ -25,6 +110,11 @@
       <button id="btn-add-root" class="btn btn-primary" title="Tambah anggota keluarga baru">
         <span>➕</span>
         <span>Tambah Anggota</span>
+      </button>
+
+      <button id="btn-statistics" class="btn btn-outline" title="Lihat statistik shio dan elemen">
+        <span>📊</span>
+        <span>Statistik</span>
       </button>
 
       <button id="btn-auto-arrange" class="btn btn-indigo" title="Rapikan tata letak pohon otomatis agar tidak bertabrakan">
@@ -82,30 +172,30 @@
     </div>
   </main>
 
+  <!-- Statistik Shio x Elemen -->
+  <div class="statistics-overlay" id="statistics-modal" role="dialog" aria-modal="true" aria-labelledby="statistics-title">
+    <section class="statistics-modal">
+      <header class="statistics-header">
+        <h2 class="statistics-title" id="statistics-title">📊 Statistik Shio & Elemen</h2>
+        <button class="statistics-close" id="btn-close-statistics" type="button" aria-label="Tutup statistik">×</button>
+      </header>
+      <div class="statistics-table-wrap">
+        <table class="statistics-table" id="statistics-table">
+          <caption class="sr-only">Jumlah anggota keluarga menurut shio dan elemen</caption>
+        </table>
+      </div>
+    </section>
+  </div>
+
   <!-- ========================================================================
        Menu Melayang (Action Popover saat Node Diklik)
        ======================================================================== -->
   <div class="action-popover" id="action-popover" style="display: none;">
-    <button class="popover-btn" id="pop-add-spouse">
-      <span>💍</span>
-      <span>Tambah Pasangan</span>
-    </button>
-    <button class="popover-btn" id="pop-add-child">
-      <span>👶</span>
-      <span>Tambah Anak</span>
-    </button>
-    <button class="popover-btn" id="pop-add-parent">
-      <span>👨‍👩‍👧</span>
-      <span>Tambah Orang Tua</span>
-    </button>
-    <button class="popover-btn" id="pop-edit">
-      <span>✏️</span>
-      <span>Edit Data</span>
-    </button>
-    <button class="popover-btn delete-btn" id="pop-delete">
-      <span>🗑️</span>
-      <span>Hapus Anggota</span>
-    </button>
+    <button class="popover-btn" id="pop-add-spouse"><span>💍</span><span>Tambah Pasangan</span></button>
+    <button class="popover-btn" id="pop-add-child"><span>👶</span><span>Tambah Anak</span></button>
+    <button class="popover-btn" id="pop-add-parent"><span>👨‍👩‍👧</span><span>Tambah Orang Tua</span></button>
+    <button class="popover-btn" id="pop-edit"><span>✏️</span><span>Edit Data</span></button>
+    <button class="popover-btn delete-btn" id="pop-delete"><span>🗑️</span><span>Hapus Anggota</span></button>
   </div>
 
   <!-- ========================================================================
@@ -119,56 +209,35 @@
       </div>
 
       <form id="person-form">
-        <!-- Nama -->
         <div class="form-group">
           <label class="form-label" for="input-name">Nama Lengkap</label>
-          <input type="text" id="input-name" class="form-input" placeholder="Contoh: Budi Santoso" required
-            autocomplete="off">
+          <input type="text" id="input-name" class="form-input" placeholder="Contoh: Budi Santoso" required autocomplete="off">
         </div>
 
-        <!-- Jenis Kelamin -->
         <div class="form-group">
           <label class="form-label">Jenis Kelamin</label>
           <div class="gender-selector">
-            <button type="button" class="gender-option male active" id="gender-male-btn">
-              <span class="gender-symbol male">♂</span>
-              <span>Laki-laki</span>
-            </button>
-            <button type="button" class="gender-option female" id="gender-female-btn">
-              <span class="gender-symbol female">♀</span>
-              <span>Perempuan</span>
-            </button>
+            <button type="button" class="gender-option male active" id="gender-male-btn"><span class="gender-symbol male">♂</span><span>Laki-laki</span></button>
+            <button type="button" class="gender-option female" id="gender-female-btn"><span class="gender-symbol female">♀</span><span>Perempuan</span></button>
           </div>
         </div>
 
-        <!-- Tanggal Lahir -->
         <div class="form-group">
           <label class="form-label" for="input-birthdate">Tanggal Lahir</label>
           <input type="date" id="input-birthdate" class="form-input" min="1900-01-01" max="2100-12-31" required>
         </div>
 
-        <!-- Preview Shio Terpilih -->
         <div class="selected-shio-preview" id="selected-shio-preview">
           <div class="preview-avatar" id="preview-avatar"></div>
-          <div class="preview-info">
-            <div class="preview-title" id="preview-title">Shio</div>
-            <div class="preview-desc" id="preview-desc">Elemen</div>
-          </div>
+          <div class="preview-info"><div class="preview-title" id="preview-title">Shio</div><div class="preview-desc" id="preview-desc">Elemen</div></div>
         </div>
 
-        <!-- Penjelasan Imlek & Pilihan Shio Khusus Jan/Feb (di bawah preview Shio) -->
         <div class="jan-feb-banner" id="jan-feb-banner" style="display: none;">
-          <div class="jan-feb-title">
-            <span>🏮</span>
-            <span>Lahir di Awal Tahun (Januari/Februari)</span>
-          </div>
+          <div class="jan-feb-title"><span>🏮</span><span>Lahir di Awal Tahun (Januari/Februari)</span></div>
           <p class="jan-feb-subtitle" id="jan-feb-subtitle">Karena pergantian Shio mengikuti Tahun Baru Imlek, pilih Shio yang tepat:</p>
-          <div class="shio-compare-grid" id="shio-compare-grid">
-            <!-- Kartu opsi sebelum & sesudah Imlek akan dibuat dinamis di sini -->
-          </div>
+          <div class="shio-compare-grid" id="shio-compare-grid"></div>
         </div>
 
-        <!-- Tombol Aksi Modal -->
         <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px;">
           <button type="button" class="btn btn-outline" id="btn-cancel-modal">Batal</button>
           <button type="submit" class="btn btn-primary" id="btn-save-modal">Simpan Anggota</button>
@@ -189,6 +258,7 @@
   <script src="js/export-image.js"></script>
   <script src="js/layout-centering.js"></script>
   <script src="js/fit-tree-view.js"></script>
+  <script src="js/statistics.js"></script>
   <script src="js/app.js"></script>
 
 </body>
