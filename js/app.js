@@ -902,7 +902,6 @@ document.addEventListener('DOMContentLoaded', () => {
     scale = Math.max(0.35, scale / 1.2);
     updateViewportTransform();
   });
-  document.getElementById('btn-zoom-reset').addEventListener('click', centerTree);
 
   // Tombol Rapikan Otomatis (Auto Arrange)
   function autoArrangeTree() {
@@ -916,13 +915,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnAutoArrange = document.getElementById('btn-auto-arrange');
   if (btnAutoArrange) {
     btnAutoArrange.addEventListener('click', autoArrangeTree);
-  }
-
-  function centerTree() {
-    scale = 1;
-    panX = window.innerWidth / 2;
-    panY = 100;
-    updateViewportTransform();
   }
 
   canvasContainer.addEventListener('click', (e) => {
