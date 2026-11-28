@@ -1,0 +1,868 @@
+/* ==========================================================================
+   Family Tree Ceria - Kid-Friendly CSS Theme
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap');
+
+:root {
+  --primary-color: #3b82f6;
+  --primary-hover: #2563eb;
+  --bg-canvas: #f8fafc;
+  --card-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+  --card-hover-shadow: 0 20px 30px -10px rgba(59, 130, 246, 0.2);
+  --male-color: #0284c7;
+  --male-bg: #f0f9ff;
+  --male-border: #7dd3fc;
+  --female-color: #db2777;
+  --female-bg: #fdf2f8;
+  --female-border: #f472b6;
+  --font-main: 'Fredoka', 'Quicksand', sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  font-family: var(--font-main);
+  background-color: #f1f5f9;
+  color: #1e293b;
+  overflow: hidden;
+  height: 100vh;
+  width: 100vw;
+  user-select: none;
+}
+
+/* ==========================================================================
+   Navbar & Header Ceria
+   ========================================================================== */
+.app-header {
+  height: 68px;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(8px);
+  border-bottom: 2px solid #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  position: relative;
+  z-index: 40;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
+}
+
+.brand-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 22px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.brand-icon {
+  font-size: 30px;
+  animation: floatBounce 2.5s ease-in-out infinite;
+  display: inline-block;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Tombol Ceria */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 9999px;
+  font-family: var(--font-main);
+  font-size: 14px;
+  font-weight: 600;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
+}
+
+.btn:hover {
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.08);
+}
+
+.btn:active {
+  transform: translateY(1px) scale(0.98);
+}
+
+.btn-primary {
+  background: #3b82f6;
+  color: #ffffff;
+}
+.btn-primary:hover {
+  background: #2563eb;
+}
+
+.btn-success {
+  background: #10b981;
+  color: #ffffff;
+}
+.btn-success:hover {
+  background: #059669;
+}
+
+.btn-purple {
+  background: #8b5cf6;
+  color: #ffffff;
+}
+.btn-purple:hover {
+  background: #7c3aed;
+}
+
+.btn-indigo {
+  background: #6366f1;
+  color: #ffffff;
+}
+.btn-indigo:hover {
+  background: #4f46e5;
+}
+
+.btn-outline {
+  background: #ffffff;
+  color: #475569;
+  border-color: #cbd5e1;
+}
+.btn-outline:hover {
+  background: #f8fafc;
+  color: #1e293b;
+  border-color: #94a3b8;
+}
+
+.btn-amber {
+  background: #f59e0b;
+  color: #ffffff;
+}
+.btn-amber:hover {
+  background: #d97706;
+}
+
+.btn-danger {
+  background: #ef4444;
+  color: #ffffff;
+}
+.btn-danger:hover {
+  background: #dc2626;
+}
+
+/* ==========================================================================
+   Kanvas Interaktif (Pan & Zoom)
+   ========================================================================== */
+.canvas-container {
+  width: 100vw;
+  height: calc(100vh - 68px);
+  position: relative;
+  overflow: hidden;
+  background-color: #f8fafc;
+  background-image: radial-gradient(#cbd5e1 1.2px, transparent 1.2px);
+  background-size: 24px 24px;
+  cursor: grab;
+}
+
+.canvas-container.grabbing {
+  cursor: grabbing;
+}
+
+.tree-viewport {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  transform-origin: 0 0;
+  transition: transform 0.05s ease-out;
+}
+
+/* Layer Garis SVG */
+.tree-svg-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 10;
+  overflow: visible;
+}
+
+.tree-nodes-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 20;
+}
+
+/* Garis Konektor */
+.tree-path {
+  fill: none;
+  stroke: #94a3b8;
+  stroke-width: 3.5px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke 0.3s ease;
+}
+
+.tree-path-dashed {
+  stroke-dasharray: 6 4;
+}
+
+/* ==========================================================================
+   Kartu Anggota Keluarga (Person Card)
+   ========================================================================== */
+.generation-row {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 48px;
+  position: absolute;
+}
+
+.couple-group {
+  display: flex;
+  align-items: center;
+  position: absolute;
+  background: transparent;
+  padding: 10px 14px;
+  border-radius: 28px;
+  border: 2px dashed #cbd5e1;
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.03);
+  cursor: grab;
+  user-select: none;
+  transition: box-shadow 0.2s ease, transform 0.15s ease;
+}
+
+.couple-group:hover {
+  border-color: #94a3b8;
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.08);
+}
+
+.couple-group.dragging {
+  cursor: grabbing !important;
+  opacity: 0.92;
+  transform: scale(1.04);
+  box-shadow: 0 25px 45px rgba(0, 0, 0, 0.22);
+  z-index: 1000 !important;
+}
+
+.couple-heart {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin: 0 6px;
+  font-size: 18px;
+  line-height: 1;
+  background: #ffe4e6;
+  border: 2px solid #fda4af;
+  border-radius: 50%;
+  animation: pulseHeart 1.8s infinite;
+  z-index: 30;
+  position: relative;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  flex-shrink: 0;
+}
+
+.person-card {
+  width: 180px;
+  min-height: 185px;
+  background: #ffffff;
+  border-radius: 22px;
+  padding: 14px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  border: 2.5px solid transparent;
+  box-shadow: var(--card-shadow);
+  cursor: grab;
+  position: relative;
+  transition: box-shadow 0.2s ease, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  background-clip: padding-box;
+  user-select: none;
+}
+
+.person-card:hover {
+  transform: translateY(-6px) scale(1.03);
+  box-shadow: var(--card-hover-shadow);
+}
+
+.person-card.dragging {
+  cursor: grabbing !important;
+  opacity: 0.92;
+  transform: scale(1.06);
+  box-shadow: 0 25px 45px rgba(0, 0, 0, 0.25);
+  z-index: 1000 !important;
+}
+
+.person-card.selected {
+  outline: 3px solid #3b82f6;
+  outline-offset: 3px;
+  transform: translateY(-4px) scale(1.04);
+}
+
+/* Tema Kartu Berdasarkan Gender */
+.person-card.gender-male {
+  border-color: var(--male-border);
+  background: linear-gradient(180deg, #ffffff 60%, var(--male-bg) 100%);
+}
+
+.person-card.gender-female {
+  border-color: var(--female-border);
+  background: linear-gradient(180deg, #ffffff 60%, var(--female-bg) 100%);
+}
+
+/* Avatar Sprite Shio */
+.avatar-frame {
+  width: 82px;
+  height: 82px;
+  border-radius: 50%;
+  border: 3.5px solid #e2e8f0;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+  margin-bottom: 8px;
+  position: relative;
+  background-color: #f8fafc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  transition: transform 0.25s ease;
+}
+
+.person-card:hover .avatar-frame {
+  transform: scale(1.08) rotate(2deg);
+}
+
+.shio-sprite {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background-size: 88% 88% !important;
+  background-position: center center !important;
+  background-repeat: no-repeat !important;
+}
+
+/* Nama & Gender dengan Word Wrap Ceria */
+.person-name-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  margin-bottom: 6px;
+  min-height: 40px;
+}
+
+.person-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1e293b;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: break-word;
+  line-height: 1.25;
+  text-align: center;
+  max-width: 140px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Badge Elemen & Shio */
+.shio-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 700;
+  margin-top: 3px;
+  max-width: 90%;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.gender-char {
+  font-size: 14px;
+  font-weight: 900;
+  margin-left: 2px;
+  line-height: 1;
+  display: inline-block;
+}
+
+.gender-char.male {
+  color: var(--male-color);
+  text-shadow: 0 0 1px rgba(2, 132, 199, 0.4);
+}
+
+.gender-char.female {
+  color: var(--female-color);
+  text-shadow: 0 0 1px rgba(219, 39, 119, 0.4);
+}
+
+.birth-year-text {
+  font-size: 12px;
+  color: #64748b;
+  font-weight: 600;
+  margin-top: 3px;
+}
+
+/* ==========================================================================
+   Action Popover Menu (Saat Node Diklik)
+   ========================================================================== */
+.action-popover {
+  position: absolute;
+  background: #ffffff;
+  border-radius: 20px;
+  padding: 8px;
+  box-shadow: 0 15px 35px -5px rgba(0, 0, 0, 0.15), 0 5px 15px rgba(0, 0, 0, 0.08);
+  border: 2px solid #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 50;
+  min-width: 190px;
+  animation: popIn 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.popover-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: none;
+  background: transparent;
+  border-radius: 12px;
+  font-family: var(--font-main);
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  text-align: left;
+  width: 100%;
+}
+
+.popover-btn:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+  transform: translateX(3px);
+}
+
+.popover-btn.delete-btn:hover {
+  background: #fee2e2;
+  color: #ef4444;
+}
+
+/* ==========================================================================
+   Modal Dialog Ceria
+   ========================================================================== */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: 20px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.modal-overlay.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.modal-card {
+  background: #ffffff;
+  border-radius: 28px;
+  width: 100%;
+  max-width: 480px;
+  padding: 26px;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+  transform: scale(0.92);
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.modal-overlay.active .modal-card {
+  transform: scale(1);
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.modal-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #0f172a;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-close {
+  background: #f1f5f9;
+  border: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 16px;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.btn-close:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+/* Form Fields */
+.form-group {
+  margin-bottom: 16px;
+}
+
+.form-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: #475569;
+  margin-bottom: 6px;
+}
+
+.form-input, .form-select {
+  width: 100%;
+  padding: 10px 16px;
+  border-radius: 14px;
+  border: 2px solid #e2e8f0;
+  font-family: var(--font-main);
+  font-size: 14px;
+  font-weight: 600;
+  color: #1e293b;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.form-input:focus, .form-select:focus {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+}
+
+/* Gender Selector Buttons */
+.gender-selector {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.gender-option {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 14px;
+  border: 2px solid #e2e8f0;
+  background: #ffffff;
+  cursor: pointer;
+  font-family: var(--font-main);
+  font-size: 14px;
+  font-weight: 700;
+  color: #64748b;
+  transition: all 0.2s ease;
+}
+
+.gender-option.male.active {
+  border-color: var(--male-color);
+  background: var(--male-bg);
+  color: var(--male-color);
+  box-shadow: 0 4px 10px rgba(2, 132, 199, 0.15);
+}
+
+.gender-option.female.active {
+  border-color: var(--female-color);
+  background: var(--female-bg);
+  color: var(--female-color);
+  box-shadow: 0 4px 10px rgba(219, 39, 119, 0.15);
+}
+
+/* Shio Jan/Feb Interactive Comparison Box */
+.jan-feb-banner {
+  background: #eff6ff;
+  border: 2px dashed #93c5fd;
+  border-radius: 18px;
+  padding: 14px;
+  margin-top: 14px;
+  animation: fadeIn 0.3s ease;
+}
+
+.jan-feb-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1e40af;
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.jan-feb-subtitle {
+  font-size: 12px;
+  color: #3b82f6;
+  margin-bottom: 12px;
+}
+
+.shio-compare-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.shio-choice-card {
+  background: #ffffff;
+  border: 2.5px solid #cbd5e1;
+  border-radius: 16px;
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.shio-choice-card:hover {
+  border-color: #3b82f6;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 12px rgba(59, 130, 246, 0.15);
+}
+
+.shio-choice-card.selected {
+  border-color: #10b981;
+  background: #f0fdf4;
+  box-shadow: 0 0 0 2px #10b981;
+}
+
+.choice-tag {
+  font-size: 10px;
+  font-weight: 700;
+  color: #475569;
+  background: #f1f5f9;
+  padding: 2px 6px;
+  border-radius: 6px;
+  margin-bottom: 6px;
+}
+
+.choice-avatar {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  border: 2px solid #e2e8f0;
+  margin-bottom: 6px;
+  overflow: hidden;
+}
+
+.choice-name {
+  font-size: 12px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+/* Preview Shio Terpilih */
+.selected-shio-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #f8fafc;
+  border: 2px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 10px 14px;
+  margin-top: 10px;
+}
+
+.preview-avatar {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 2px solid #cbd5e1;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.preview-info {
+  flex-grow: 1;
+}
+
+.preview-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.preview-desc {
+  font-size: 12px;
+  color: #64748b;
+}
+
+/* ==========================================================================
+   Floating Controls (Zoom & Pan)
+   ========================================================================== */
+.floating-controls {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 35;
+}
+
+.control-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid #e2e8f0;
+  color: #334155;
+  font-size: 18px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.08);
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.control-btn:hover {
+  transform: scale(1.1);
+  background: #f8fafc;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+
+.control-btn:active {
+  transform: scale(0.95);
+}
+
+/* Empty State Ceria */
+.empty-tree-state {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.9);
+  padding: 36px 40px;
+  border-radius: 32px;
+  border: 3px dashed #cbd5e1;
+  box-shadow: 0 15px 30px rgba(0, 0, 0, 0.05);
+  max-width: 400px;
+}
+
+.empty-icon {
+  font-size: 64px;
+  margin-bottom: 12px;
+  animation: floatBounce 3s ease-in-out infinite;
+}
+
+.empty-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #0f172a;
+  margin-bottom: 6px;
+}
+
+.empty-text {
+  font-size: 14px;
+  color: #64748b;
+  margin-bottom: 20px;
+  line-height: 1.5;
+}
+
+/* Toast Notification */
+.toast-container {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 110;
+  pointer-events: none;
+}
+
+.toast {
+  background: #1e293b;
+  color: #ffffff;
+  padding: 10px 20px;
+  border-radius: 9999px;
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+  animation: toastIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  pointer-events: auto;
+}
+
+/* Animasi */
+@keyframes floatBounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes pulseHeart {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.18); }
+}
+
+@keyframes popIn {
+  from { opacity: 0; transform: scale(0.85); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(12px) scale(0.9); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}

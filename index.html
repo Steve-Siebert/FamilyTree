@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pohon Keluarga Shio Ceria 🌳</title>
+  <link rel="stylesheet" href="css/style.css">
+  <!-- html2canvas untuk unduh gambar pohon beresolusi tinggi -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+</head>
+
+<body>
+
+  <!-- ========================================================================
+       Header Toolbar Ceria
+       ======================================================================== -->
+  <header class="app-header">
+    <div class="brand-title">
+      <span class="brand-icon">🌳</span>
+      <span>Pohon Keluarga</span>
+    </div>
+
+    <div class="header-actions">
+      <button id="btn-add-root" class="btn btn-primary" title="Tambah anggota keluarga baru">
+        <span>➕</span>
+        <span>Tambah Anggota</span>
+      </button>
+
+      <button id="btn-auto-arrange" class="btn btn-indigo" title="Rapikan tata letak pohon otomatis agar tidak bertabrakan">
+        <span>✨</span>
+        <span>Rapikan Otomatis</span>
+      </button>
+
+      <button id="btn-export-json" class="btn btn-outline" title="Simpan data pohon ke file JSON">
+        <span>💾</span>
+        <span>Simpan Data</span>
+      </button>
+
+      <button id="btn-import-json" class="btn btn-outline" title="Buka data pohon dari file JSON">
+        <span>📂</span>
+        <span>Buka Data</span>
+      </button>
+
+      <input type="file" id="file-input-json" accept=".json" style="display: none;">
+
+      <button id="btn-download-image" class="btn btn-success" title="Unduh pohon keluarga dalam bentuk gambar">
+        <span>🖼️</span>
+        <span>Unduh Gambar</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       Area Kanvas Interaktif (Pan & Zoom)
+       ======================================================================== -->
+  <main class="canvas-container" id="canvas-container">
+    <div class="tree-viewport" id="tree-viewport">
+      <!-- Layer Garis Penghubung Silsilah SVG -->
+      <svg class="tree-svg-layer" id="tree-svg-layer"></svg>
+
+      <!-- Layer Kartu Anggota Pohon -->
+      <div class="tree-nodes-layer" id="tree-nodes-layer"></div>
+    </div>
+
+    <!-- Tampilan Kosong (Jika belum ada anggota) -->
+    <div class="empty-tree-state" id="empty-state" style="display: none;">
+      <div class="empty-icon">🌱</div>
+      <div class="empty-title">Pohon Masih Kosong</div>
+      <p class="empty-text">Ayo mulai buat silsilah keluargamu sekarang!</p>
+      <button id="btn-empty-add" class="btn btn-primary">
+        <span>➕</span>
+        <span>Mulai Tambah Anggota</span>
+      </button>
+    </div>
+
+    <!-- Tombol Zoom & Posisi Mengambang -->
+    <div class="floating-controls">
+      <button class="control-btn" id="btn-zoom-in" title="Perbesar (Zoom In)">+</button>
+      <button class="control-btn" id="btn-zoom-out" title="Perkecil (Zoom Out)">−</button>
+      <button class="control-btn" id="btn-zoom-reset" title="Pusatkan Tampilan">🎯</button>
+    </div>
+  </main>
+
+  <!-- ========================================================================
+       Menu Melayang (Action Popover saat Node Diklik)
+       ======================================================================== -->
+  <div class="action-popover" id="action-popover" style="display: none;">
+    <button class="popover-btn" id="pop-add-spouse">
+      <span>💍</span>
+      <span>Tambah Pasangan</span>
+    </button>
+    <button class="popover-btn" id="pop-add-child">
+      <span>👶</span>
+      <span>Tambah Anak</span>
+    </button>
+    <button class="popover-btn" id="pop-add-parent">
+      <span>👨‍👩‍👧</span>
+      <span>Tambah Orang Tua</span>
+    </button>
+    <button class="popover-btn" id="pop-edit">
+      <span>✏️</span>
+      <span>Edit Data</span>
+    </button>
+    <button class="popover-btn delete-btn" id="pop-delete">
+      <span>🗑️</span>
+      <span>Hapus Anggota</span>
+    </button>
+  </div>
+
+  <!-- ========================================================================
+       Modal Dialog Form Tambah / Edit Anggota
+       ======================================================================== -->
+  <div class="modal-overlay" id="person-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modal-title">Tambah Anggota</h3>
+        <button type="button" class="btn-close" id="btn-close-modal">✕</button>
+      </div>
+
+      <form id="person-form">
+        <!-- Nama -->
+        <div class="form-group">
+          <label class="form-label" for="input-name">Nama Lengkap</label>
+          <input type="text" id="input-name" class="form-input" placeholder="Contoh: Budi Santoso" required
+            autocomplete="off">
+        </div>
+
+        <!-- Jenis Kelamin -->
+        <div class="form-group">
+          <label class="form-label">Jenis Kelamin</label>
+          <div class="gender-selector">
+            <button type="button" class="gender-option male active" id="gender-male-btn">
+              <span class="gender-symbol male">♂</span>
+              <span>Laki-laki</span>
+            </button>
+            <button type="button" class="gender-option female" id="gender-female-btn">
+              <span class="gender-symbol female">♀</span>
+              <span>Perempuan</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Tanggal Lahir -->
+        <div class="form-group">
+          <label class="form-label" for="input-birthdate">Tanggal Lahir</label>
+          <input type="date" id="input-birthdate" class="form-input" min="1900-01-01" max="2100-12-31" required>
+        </div>
+
+        <!-- Preview Shio Terpilih -->
+        <div class="selected-shio-preview" id="selected-shio-preview">
+          <div class="preview-avatar" id="preview-avatar"></div>
+          <div class="preview-info">
+            <div class="preview-title" id="preview-title">Shio</div>
+            <div class="preview-desc" id="preview-desc">Elemen</div>
+          </div>
+        </div>
+
+        <!-- Penjelasan Imlek & Pilihan Shio Khusus Jan/Feb (di bawah preview Shio) -->
+        <div class="jan-feb-banner" id="jan-feb-banner" style="display: none;">
+          <div class="jan-feb-title">
+            <span>🏮</span>
+            <span>Lahir di Awal Tahun (Januari/Februari)</span>
+          </div>
+          <p class="jan-feb-subtitle" id="jan-feb-subtitle">Karena pergantian Shio mengikuti Tahun Baru Imlek, pilih Shio yang tepat:</p>
+          <div class="shio-compare-grid" id="shio-compare-grid">
+            <!-- Kartu opsi sebelum & sesudah Imlek akan dibuat dinamis di sini -->
+          </div>
+        </div>
+
+        <!-- Tombol Aksi Modal -->
+        <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px;">
+          <button type="button" class="btn btn-outline" id="btn-cancel-modal">Batal</button>
+          <button type="submit" class="btn btn-primary" id="btn-save-modal">Simpan Anggota</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Container Notifikasi Toast -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- ========================================================================
+       Modul JavaScript
+       ======================================================================== -->
+  <script src="js/shio.js"></script>
+  <script src="js/tree.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/export-image.js"></script>
+  <script src="js/app.js"></script>
+
+</body>
+
+</html>
