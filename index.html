@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Pohon Keluarga Shio Ceria 🌳</title>
   <link rel="stylesheet" href="css/style.css">
   <style>
@@ -90,6 +90,14 @@
     }
 
     .statistics-table td { font-weight: 700; }
+
+    /* Mobile: modal statistik lebih ringkas, tombol tutup mudah disentuh (tabel tetap bisa digeser ke samping) */
+    @media (max-width: 768px) {
+      .statistics-overlay { padding: 12px; }
+      .statistics-modal { max-height: 92vh; max-height: 92dvh; padding: 16px; border-radius: 20px; }
+      .statistics-title { font-size: 18px; }
+      .statistics-close { flex: 0 0 44px; width: 44px; height: 44px; font-size: 22px; }
+    }
   </style>
   <!-- html2canvas untuk unduh gambar pohon beresolusi tinggi -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -106,35 +114,48 @@
       <span>Pohon Keluarga</span>
     </div>
 
-    <div class="header-actions">
-      <button id="btn-statistics" class="btn btn-outline" title="Lihat statistik shio dan elemen">
+    <!-- Tombol burger: hanya tampil di mobile, membuka menu aksi header -->
+    <button type="button" id="btn-burger" class="btn-burger" aria-label="Menu" aria-expanded="false" aria-controls="header-actions">☰</button>
+
+    <div class="header-actions" id="header-actions">
+      <button id="btn-statistics" class="btn btn-outline" aria-label="Statistik" title="Lihat statistik shio dan elemen">
         <span>📊</span>
         <span>Statistik</span>
       </button>
 
-      <button id="btn-add-root" class="btn btn-primary" title="Tambah anggota keluarga baru">
+      <button id="btn-add-root" class="btn btn-primary" aria-label="Tambah Anggota" title="Tambah anggota keluarga baru">
         <span>➕</span>
         <span>Tambah Anggota</span>
       </button>
 
-      <button id="btn-export-json" class="btn btn-outline" title="Simpan data pohon ke file JSON">
+      <button id="btn-export-json" class="btn btn-outline" aria-label="Simpan Data" title="Simpan data pohon ke file JSON">
         <span>💾</span>
         <span>Simpan Data</span>
       </button>
 
-      <button id="btn-import-json" class="btn btn-outline" title="Buka data pohon dari file JSON">
+      <button id="btn-import-json" class="btn btn-outline" aria-label="Buka Data" title="Buka data pohon dari file JSON">
         <span>📂</span>
         <span>Buka Data</span>
       </button>
 
       <input type="file" id="file-input-json" accept=".json" style="display: none;">
 
-      <button id="btn-download-image" class="btn btn-success" title="Unduh pohon keluarga dalam bentuk gambar">
+      <button id="btn-download-image" class="btn btn-success" aria-label="Unduh Gambar" title="Unduh pohon keluarga dalam bentuk gambar">
         <span>🖼️</span>
         <span>Unduh Gambar</span>
       </button>
     </div>
   </header>
+
+  <!-- ========================================================================
+       Bar Fokus (hanya tampil di mobile): pilih anggota untuk langsung difokuskan
+       ======================================================================== -->
+  <div class="focus-bar" id="focus-bar">
+    <label class="focus-bar-label" for="focus-select">🔎 Fokus ke:</label>
+    <select id="focus-select" class="focus-bar-select" aria-label="Pilih anggota keluarga untuk difokuskan">
+      <option value="">Pilih anggota...</option>
+    </select>
+  </div>
 
   <!-- ========================================================================
        Area Kanvas Interaktif (Pan & Zoom)
@@ -184,6 +205,7 @@
        Menu Melayang (Action Popover saat Node Diklik)
        ======================================================================== -->
   <div class="action-popover" id="action-popover" style="display: none;">
+    <div class="popover-title" id="popover-title"></div>
     <button class="popover-btn" id="pop-add-spouse"><span>💍</span><span>Tambah Pasangan</span></button>
     <button class="popover-btn" id="pop-add-child"><span>👶</span><span>Tambah Anak</span></button>
     <button class="popover-btn" id="pop-add-parent"><span>👨‍👩‍👧</span><span>Tambah Orang Tua</span></button>

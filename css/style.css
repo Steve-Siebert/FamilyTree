@@ -17,6 +17,9 @@
   --female-bg: #fdf2f8;
   --female-border: #f472b6;
   --font-main: 'Fredoka', 'Quicksand', sans-serif;
+  --header-height: 68px;
+  --focus-bar-height: 0px; /* bar fokus hanya ada di mobile */
+  --safe-top: env(safe-area-inset-top, 0px); /* area aman (notch) di atas layar */
 }
 
 * {
@@ -32,22 +35,25 @@ body {
   color: #1e293b;
   overflow: hidden;
   height: 100vh;
+  height: 100dvh; /* tinggi layar dinamis: menghindari terpotong bar alamat browser mobile */
   width: 100vw;
   user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
 }
 
 /* ==========================================================================
    Navbar & Header Ceria
    ========================================================================== */
 .app-header {
-  height: 68px;
+  height: calc(var(--header-height) + var(--safe-top));
   background: rgba(255, 255, 255, 0.95);
   backdrop-filter: blur(8px);
   border-bottom: 2px solid #e2e8f0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 24px;
+  padding: var(--safe-top) 24px 0;
   position: relative;
   z-index: 40;
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
@@ -128,17 +134,140 @@ body {
 }
 
 /* ==========================================================================
+   Bar Fokus (dropdown pilih anggota) - hanya tampil di mobile
+   ========================================================================== */
+.focus-bar {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  height: var(--focus-bar-height);
+  padding: 0 12px;
+  background: rgba(255, 255, 255, 0.97);
+  border-bottom: 2px solid #e2e8f0;
+  position: relative;
+  z-index: 39;
+}
+
+.focus-bar-label {
+  flex: 0 0 auto;
+  font-size: 14px;
+  font-weight: 600;
+  color: #475569;
+  white-space: nowrap;
+}
+
+.focus-bar-select {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border: 2px solid #cbd5e1;
+  border-radius: 9999px;
+  background: #ffffff;
+  color: #0f172a;
+  font-family: var(--font-main);
+  font-size: 16px; /* 16px mencegah iOS memperbesar halaman saat dipilih */
+  font-weight: 500;
+  text-overflow: ellipsis;
+}
+
+.focus-bar-select:focus {
+  outline: none;
+  border-color: var(--primary-color);
+}
+
+/* Tombol burger (menu header): tersembunyi di desktop, tampil di mobile */
+.btn-burger {
+  display: none;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 2px solid #cbd5e1;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #334155;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+@media (max-width: 768px) {
+  :root {
+    --header-height: 56px;
+    --focus-bar-height: 56px;
+  }
+  .focus-bar {
+    display: flex;
+  }
+
+  /* Header ringkas: judul + tombol burger; aksi header pindah ke menu dropdown */
+  .app-header {
+    padding: var(--safe-top) max(10px, env(safe-area-inset-right, 0px)) 0 max(10px, env(safe-area-inset-left, 0px));
+    gap: 8px;
+  }
+  .brand-title {
+    min-width: 0;
+    gap: 8px;
+    font-size: 18px;
+    white-space: nowrap;
+  }
+  .brand-title > span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .brand-icon {
+    font-size: 26px;
+  }
+
+  .btn-burger {
+    display: flex;
+  }
+
+  .header-actions {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    right: max(8px, env(safe-area-inset-right, 0px));
+    width: min(280px, calc(100vw - 16px));
+    flex-direction: column;
+    align-items: stretch;
+    flex-wrap: nowrap;
+    gap: 6px;
+    padding: 10px;
+    background: #ffffff;
+    border: 2px solid #e2e8f0;
+    border-radius: 20px;
+    box-shadow: 0 15px 35px -5px rgba(0, 0, 0, 0.18);
+  }
+  .header-actions.open {
+    display: flex;
+    animation: fadeIn 0.2s ease;
+  }
+  .header-actions .btn {
+    justify-content: flex-start;
+    width: 100%;
+    min-height: 48px;
+    padding: 8px 16px;
+    font-size: 16px;
+  }
+}
+
+/* ==========================================================================
    Kanvas Interaktif (Pan & Zoom)
    ========================================================================== */
 .canvas-container {
   width: 100vw;
-  height: calc(100vh - 68px);
+  height: calc(100vh - var(--header-height) - var(--safe-top) - var(--focus-bar-height));
+  height: calc(100dvh - var(--header-height) - var(--safe-top) - var(--focus-bar-height));
   position: relative;
   overflow: hidden;
   background-color: #f8fafc;
   background-image: radial-gradient(#cbd5e1 1.2px, transparent 1.2px);
   background-size: 24px 24px;
   cursor: grab;
+  touch-action: none; /* gestur sentuh (pan/pinch) ditangani JavaScript, bukan browser */
 }
 
 .canvas-container.grabbing {
@@ -240,7 +369,7 @@ body {
   min-height: 225px;
   background: #ffffff;
   border-radius: 22px;
-  padding: 14px 10px;
+  padding: 14px 8px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -271,6 +400,11 @@ body {
   outline: 3px solid #3b82f6;
   outline-offset: 3px;
   transform: translateY(-4px) scale(1.04);
+}
+
+/* Sorotan singkat saat kartu difokuskan (dropdown fokus / tombol pusatkan) */
+.person-card.focus-pulse {
+  animation: focusPulse 1.2s ease-out;
 }
 
 /* Tema Kartu Berdasarkan Gender */
@@ -425,6 +559,56 @@ body {
 .popover-btn.delete-btn:hover {
   background: #fee2e2;
   color: #ef4444;
+}
+
+/* Judul menu (nama anggota): hanya dipakai pada tampilan bottom sheet di mobile */
+.popover-title {
+  display: none;
+}
+
+/* Mobile: menu anggota menjadi bottom sheet di dasar layar (tidak keluar layar, mudah disentuh) */
+@media (max-width: 768px) {
+  .action-popover.bottom-sheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: auto;
+    min-width: 0;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+    border-width: 2px 0 0 0;
+    border-radius: 24px 24px 0 0;
+    z-index: 60;
+    animation: sheetUp 0.22s ease-out;
+  }
+
+  .action-popover.bottom-sheet .popover-title {
+    display: block;
+    width: 100%;
+    padding: 2px 4px 8px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #0f172a;
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .action-popover.bottom-sheet .popover-btn {
+    width: calc(50% - 3px);
+    min-height: 48px;
+    padding: 10px 12px;
+    background: #f8fafc;
+    font-size: 14px;
+  }
+
+  .action-popover.bottom-sheet .popover-btn.delete-btn {
+    width: 100%;
+  }
 }
 
 /* ==========================================================================
@@ -691,12 +875,59 @@ body {
 }
 
 /* ==========================================================================
+   Mobile: Modal Form menjadi sheet dari bawah, input besar & mudah disentuh
+   ========================================================================== */
+@media (max-width: 768px) {
+  .modal-overlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .modal-card {
+    max-width: none;
+    max-height: 92vh;
+    max-height: 92dvh;
+    padding: 20px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+    border-radius: 24px 24px 0 0;
+    transform: translateY(24px);
+    overscroll-behavior: contain;
+  }
+
+  .modal-overlay.active .modal-card {
+    transform: none;
+  }
+
+  .btn-close {
+    width: 44px;
+    height: 44px;
+    font-size: 18px;
+  }
+
+  /* 16px mencegah iOS memperbesar halaman saat kolom diketuk; tinggi 48px mudah disentuh */
+  .form-input {
+    min-height: 48px;
+    font-size: 16px;
+  }
+
+  .gender-option {
+    min-height: 48px;
+    font-size: 16px;
+  }
+
+  .modal-card form .btn {
+    min-height: 48px;
+    justify-content: center;
+    font-size: 16px;
+  }
+}
+
+/* ==========================================================================
    Floating Controls (Zoom & Pan)
    ========================================================================== */
 .floating-controls {
   position: fixed;
-  bottom: 24px;
-  right: 24px;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  right: calc(24px + env(safe-area-inset-right, 0px));
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -772,7 +1003,7 @@ body {
 /* Toast Notification */
 .toast-container {
   position: fixed;
-  bottom: 24px;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -795,6 +1026,50 @@ body {
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
   animation: toastIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
   pointer-events: auto;
+}
+
+/* ==========================================================================
+   Sentuhan (touch) & layar mobile
+   ========================================================================== */
+
+/* Hilangkan jeda & zoom ganda saat mengetuk (double-tap) pada kontrol */
+button,
+select,
+input,
+label {
+  touch-action: manipulation;
+}
+
+/* Perangkat tanpa kursor: efek :hover menempel setelah diketuk, jadi dinetralkan */
+@media (hover: none) {
+  .btn:hover,
+  .control-btn:hover,
+  .shio-choice-card:hover,
+  .popover-btn:hover {
+    transform: none;
+  }
+
+  .person-card:hover:not(.selected):not(.dragging) {
+    transform: none;
+    box-shadow: var(--card-shadow);
+  }
+
+  .person-card:hover .avatar-frame {
+    transform: none;
+  }
+}
+
+@media (max-width: 768px) {
+  /* Tombol zoom lebih dekat ke tepi dan tidak menutupi layar */
+  .floating-controls {
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    right: calc(12px + env(safe-area-inset-right, 0px));
+  }
+
+  /* Saat bottom sheet terbuka, tombol zoom disembunyikan agar tidak bertumpuk */
+  body.sheet-open .floating-controls {
+    display: none;
+  }
 }
 
 /* Animasi */
@@ -821,4 +1096,15 @@ body {
 @keyframes toastIn {
   from { opacity: 0; transform: translateY(12px) scale(0.9); }
   to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes sheetUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes focusPulse {
+  0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.75); }
+  70% { box-shadow: 0 0 0 20px rgba(59, 130, 246, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
 }

@@ -19,6 +19,29 @@ document.addEventListener('DOMContentLoaded', () => {
   let panX = 0;
   let panY = 0;
 
+  // Tampilan mobile: lebar layar <= 768px. Di mobile pohon TIDAK di-fit ke layar
+  // (kartu jadi terlalu kecil); tampilan dipusatkan pada satu orang dengan zoom nyaman dibaca.
+  const mobileQuery = window.matchMedia('(max-width: 768px)');
+  const MOBILE_INITIAL_SCALE = 0.85;
+  let mobileViewInitialized = false;
+
+  function isMobile() {
+    return mobileQuery.matches;
+  }
+
+  // Batas zoom. Di mobile zoom-out boleh lebih jauh agar pohon besar tetap bisa dilihat utuh secara manual.
+  const MAX_SCALE = 2.5;
+  function getMinScale() {
+    return isMobile() ? 0.2 : 0.35;
+  }
+
+  // Waktu sentuhan terakhir: untuk mengabaikan mousedown "tiruan" yang dikirim browser setelah ketukan
+  let lastTouchTime = 0;
+
+  // Fokus ke satu anggota (dipakai dropdown fokus & tombol pusatkan di mobile)
+  let focusedPersonId = null;
+  let viewAnimRaf = null;
+
   // State Dragging Kanvas
   let isCanvasDragging = false;
   let canvasDragStartX = 0;
@@ -49,6 +72,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const treeSvgLayer = document.getElementById('tree-svg-layer');
   const emptyState = document.getElementById('empty-state');
   const actionPopover = document.getElementById('action-popover');
+  const popoverTitle = document.getElementById('popover-title');
+  const focusSelect = document.getElementById('focus-select');
 
   // Modal DOM
   const personModal = document.getElementById('person-modal');
@@ -72,6 +97,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Rendering Pohon & Garis Silsilah Hierarkis Anti-Tabrakan
   // ==========================================================================
   function renderTree() {
+    cancelViewAnimation();
     treeNodesLayer.innerHTML = '';
     treeSvgLayer.innerHTML = '';
     closePopover();
@@ -79,6 +105,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const allPersons = tree.getAll();
     if (allPersons.length === 0) {
       emptyState.style.display = 'flex';
+      populateFocusSelect();
       return;
     } else {
       emptyState.style.display = 'none';
@@ -138,7 +165,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 4. Render Garis Konektor Ortogonal yang Rapi
     redrawConnectors();
-    fitTreeToCanvas();
+    if (isMobile()) {
+      applyMobileView();
+    } else {
+      fitTreeToCanvas();
+    }
+
+    populateFocusSelect();
   }
 
   /**
@@ -374,6 +407,8 @@ document.addEventListener('DOMContentLoaded', () => {
       if (e.button !== 0) return;
       // Abaikan jika klik tombol menu popover
       if (e.target.closest('.action-popover')) return;
+      // Abaikan mousedown "tiruan" setelah ketukan sentuh: kartu tidak bisa di-drag lewat sentuhan
+      if (Date.now() - lastTouchTime < 700) return;
 
       isNodeDragging = true;
       hasMovedNode = false;
@@ -545,9 +580,26 @@ document.addEventListener('DOMContentLoaded', () => {
   // ==========================================================================
   function openPopover(person, cardElement) {
     activePersonId = person.id;
+    focusedPersonId = person.id; // anggota yang diketuk menjadi fokus saat ini
+    syncFocusSelect();
     document.querySelectorAll('.person-card').forEach(c => c.classList.remove('selected'));
     cardElement.classList.add('selected');
 
+    // Tombol Pasangan
+    const spouseBtn = document.getElementById('pop-add-spouse');
+    spouseBtn.style.display = (person.spouseId && tree.get(person.spouseId)) ? 'none' : 'flex';
+
+    // Tombol Orang Tua
+    const parentBtn = document.getElementById('pop-add-parent');
+    parentBtn.style.display = (person.parentIds && person.parentIds.length >= 2) ? 'none' : 'flex';
+
+    // Mobile: bottom sheet di dasar layar. Desktop: popover melayang di samping kartu.
+    if (isMobile()) {
+      showPopoverAsBottomSheet(person, cardElement);
+      return;
+    }
+
+    actionPopover.classList.remove('bottom-sheet');
     const rect = cardElement.getBoundingClientRect();
     const canvasRect = canvasContainer.getBoundingClientRect();
 
@@ -561,18 +613,37 @@ document.addEventListener('DOMContentLoaded', () => {
     actionPopover.style.left = `${popoverLeft}px`;
     actionPopover.style.top = `${popoverTop}px`;
     actionPopover.style.display = 'flex';
+  }
 
-    // Tombol Pasangan
-    const spouseBtn = document.getElementById('pop-add-spouse');
-    spouseBtn.style.display = (person.spouseId && tree.get(person.spouseId)) ? 'none' : 'flex';
+  /**
+   * Mobile: tampilkan menu anggota sebagai bottom sheet (dengan nama anggota sebagai judul).
+   * Jika kartu yang diketuk tertutup sheet, tampilan digeser ke atas secukupnya.
+   */
+  function showPopoverAsBottomSheet(person, cardElement) {
+    popoverTitle.textContent = person.name;
+    actionPopover.classList.add('bottom-sheet');
+    document.body.classList.add('sheet-open'); // menyembunyikan tombol zoom mengambang
+    actionPopover.style.left = '';
+    actionPopover.style.top = '';
+    actionPopover.style.display = 'flex';
 
-    // Tombol Orang Tua
-    const parentBtn = document.getElementById('pop-add-parent');
-    parentBtn.style.display = (person.parentIds && person.parentIds.length >= 2) ? 'none' : 'flex';
+    const visibleBottom = window.innerHeight - actionPopover.offsetHeight - 12;
+    const cardRect = cardElement.getBoundingClientRect();
+    const canvasTop = canvasContainer.getBoundingClientRect().top;
+
+    const overlap = cardRect.bottom - visibleBottom;   // seberapa jauh kartu tertutup sheet
+    const room = cardRect.top - canvasTop - 8;         // sisa ruang agar kartu tidak keluar dari atas
+    const shift = Math.min(overlap, room);
+    if (shift > 0) {
+      cancelViewAnimation();
+      panY -= shift;
+      updateViewportTransform();
+    }
   }
 
   function closePopover() {
     activePersonId = null;
+    document.body.classList.remove('sheet-open');
     actionPopover.style.display = 'none';
     document.querySelectorAll('.person-card').forEach(c => c.classList.remove('selected'));
   }
@@ -627,7 +698,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     updateShioCalculation();
     personModal.classList.add('active');
-    inputName.focus();
+    // Di mobile jangan langsung memunculkan keyboard (menutupi form); pengguna mengetuk kolom nama sendiri
+    if (!isMobile()) inputName.focus();
   }
 
   function closeModal() {
@@ -808,6 +880,9 @@ document.addEventListener('DOMContentLoaded', () => {
       shio
     };
 
+    // Untuk mengetahui anggota baru yang ditambahkan (dipakai untuk fokus di mobile)
+    const idsBefore = new Set(tree.getAll().map(p => p.id));
+
     if (modalMode === 'add_first') {
       tree.addPerson(personData);
       window.ExportImageModule.showToast('🎉 Anggota pertama berhasil ditambahkan!');
@@ -828,6 +903,13 @@ document.addEventListener('DOMContentLoaded', () => {
     window.StorageModule.saveToStorage(tree.getAll());
     closeModal();
     renderTree();
+
+    // Di mobile pohon tidak di-fit ke layar: arahkan tampilan ke anggota yang baru ditambah/diubah
+    if (isMobile()) {
+      const addedPerson = tree.getAll().find(p => !idsBefore.has(p.id));
+      const focusId = modalMode === 'edit' ? targetPersonId : (addedPerson && addedPerson.id);
+      if (focusId) focusOnPerson(focusId);
+    }
   });
 
   // Event Tombol Popover
@@ -847,9 +929,24 @@ document.addEventListener('DOMContentLoaded', () => {
     if (activePersonId) {
       const p = tree.get(activePersonId);
       if (confirm(`Apakah Anda yakin ingin menghapus "${p.name}" dari pohon keluarga?`)) {
-        tree.deletePerson(activePersonId);
+        const deletedId = activePersonId;
+        // Calon fokus setelah penghapusan: pasangan, orang tua, lalu anak
+        const neighbours = [p.spouseId, ...(p.parentIds || []), ...(p.childrenIds || [])];
+
+        tree.deletePerson(deletedId);
         window.StorageModule.saveToStorage(tree.getAll());
         renderTree();
+        if (focusedPersonId === deletedId) focusedPersonId = null;
+        syncFocusSelect();
+
+        if (isMobile()) {
+          const nextId = neighbours.find(id => id && tree.get(id)) || getDefaultFocusId();
+          if (nextId) {
+            focusOnPerson(nextId);
+          } else {
+            mobileViewInitialized = false; // pohon kosong: anggota berikutnya akan dipusatkan otomatis
+          }
+        }
         window.ExportImageModule.showToast('🗑️ Anggota berhasil dihapus');
       }
       closePopover();
@@ -868,6 +965,206 @@ document.addEventListener('DOMContentLoaded', () => {
   function updateViewportTransform() {
     treeViewport.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
   }
+
+  /**
+   * Memusatkan titik (x, y) koordinat pohon ke tengah kanvas pada skala tertentu (tanpa animasi).
+   */
+  function centerOnPoint(x, y, targetScale) {
+    scale = targetScale;
+    panX = canvasContainer.clientWidth / 2 - x * scale;
+    panY = canvasContainer.clientHeight / 2 - y * scale;
+    updateViewportTransform();
+  }
+
+  /**
+   * Tampilan awal mobile: pusatkan pada anggota pertama (tanpa orang tua) dengan zoom nyaman.
+   * Setelah itu pan/zoom pengguna dipertahankan saat pohon digambar ulang.
+   */
+  function applyMobileView() {
+    if (mobileViewInitialized) return;
+
+    const firstId = getDefaultFocusId();
+    const pos = firstId && currentLayout && currentLayout.nodePositions.get(firstId);
+    if (!pos) return;
+
+    focusedPersonId = firstId;
+    centerOnPoint(pos.centerX, (pos.topY + pos.bottomY) / 2, MOBILE_INITIAL_SCALE);
+    mobileViewInitialized = true;
+  }
+
+  /**
+   * Anggota default untuk fokus: yang pertama tanpa orang tua (akar pohon).
+   */
+  function getDefaultFocusId() {
+    const everyone = tree.getAll();
+    const roots = everyone.filter(p => !p.parentIds.some(id => tree.get(id)));
+    const first = roots[0] || everyone[0];
+    return first ? first.id : null;
+  }
+
+  /**
+   * Tombol pusatkan di mobile: kembali ke anggota yang sedang difokuskan (atau akar pohon)
+   * dengan zoom nyaman baca, bukan fit-to-screen.
+   */
+  function recenterOnFocus() {
+    const id = (focusedPersonId && tree.get(focusedPersonId)) ? focusedPersonId : getDefaultFocusId();
+    if (id) focusOnPerson(id, { scale: MOBILE_INITIAL_SCALE });
+  }
+
+  /**
+   * Mengisi dropdown fokus (bar di mobile): anggota dikelompokkan per generasi
+   * dan diurutkan dari kiri ke kanan sesuai posisi di pohon. Label: "Nama (Hewan Elemen)".
+   */
+  function populateFocusSelect() {
+    if (!focusSelect) return;
+
+    focusSelect.innerHTML = '';
+    const placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = 'Pilih anggota...';
+    focusSelect.appendChild(placeholder);
+
+    if (!currentLayout || tree.getAll().length === 0) return;
+
+    // Kelompokkan anggota per generasi (level unit pada tata letak)
+    const byLevel = new Map();
+    currentLayout.units.forEach(u => {
+      if (!byLevel.has(u.level)) byLevel.set(u.level, []);
+      u.persons.forEach(p => {
+        const pos = currentLayout.nodePositions.get(p.id);
+        byLevel.get(u.level).push({ person: p, x: pos ? pos.centerX : u.centerX });
+      });
+    });
+
+    Array.from(byLevel.keys()).sort((a, b) => a - b).forEach(level => {
+      const group = document.createElement('optgroup');
+      group.label = `Generasi ${level + 1}`;
+
+      byLevel.get(level).sort((a, b) => a.x - b.x).forEach(({ person }) => {
+        const option = document.createElement('option');
+        option.value = person.id;
+        option.textContent = person.shio
+          ? `${person.name}`
+          : person.name;
+        group.appendChild(option);
+      });
+
+      focusSelect.appendChild(group);
+    });
+
+    // Tampilkan anggota yang sedang difokuskan (jika masih ada)
+    syncFocusSelect();
+  }
+
+  /**
+   * Menyamakan pilihan dropdown dengan anggota yang sedang difokuskan.
+   */
+  function syncFocusSelect() {
+    if (!focusSelect) return;
+    const valid = focusedPersonId && tree.get(focusedPersonId);
+    focusSelect.value = valid ? focusedPersonId : '';
+  }
+
+  // Memilih anggota di dropdown = fokus ke anggota itu.
+  // (Memilih ulang anggota yang sama tidak memicu 'change'; gunakan tombol 🎯 untuk memusatkan kembali.)
+  if (focusSelect) {
+    focusSelect.addEventListener('change', () => {
+      const id = focusSelect.value;
+      if (!id) return;
+      closePopover();
+      focusOnPerson(id);
+    });
+  }
+
+  /**
+   * Menghentikan animasi perpindahan tampilan yang sedang berjalan
+   * (mis. saat pengguna mulai pan/zoom atau pohon digambar ulang).
+   */
+  function cancelViewAnimation() {
+    if (viewAnimRaf) {
+      cancelAnimationFrame(viewAnimRaf);
+      viewAnimRaf = null;
+    }
+  }
+
+  /**
+   * Fokus ke satu anggota: pusatkan kartunya di kanvas (animasi halus ±350ms)
+   * lalu beri sorotan singkat. Mengembalikan true jika anggota ditemukan.
+   * options: { scale, animate }
+   */
+  function focusOnPerson(personId, options = {}) {
+    const pos = currentLayout && currentLayout.nodePositions.get(personId);
+    if (!pos) return false;
+
+    focusedPersonId = personId;
+    syncFocusSelect();
+    cancelViewAnimation();
+
+    // Pertahankan zoom saat ini, tetapi tidak lebih kecil dari zoom nyaman baca
+    const targetScale = options.scale || Math.max(scale, MOBILE_INITIAL_SCALE);
+    const targetX = canvasContainer.clientWidth / 2 - pos.centerX * targetScale;
+    const targetY = canvasContainer.clientHeight / 2 - ((pos.topY + pos.bottomY) / 2) * targetScale;
+
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (options.animate === false || reduceMotion) {
+      scale = targetScale;
+      panX = targetX;
+      panY = targetY;
+      updateViewportTransform();
+      highlightPerson(personId);
+      return true;
+    }
+
+    const startScale = scale;
+    const startX = panX;
+    const startY = panY;
+    const DURATION = 350; // ms
+    const startTime = performance.now();
+    const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+    const step = (now) => {
+      const t = Math.min(1, (now - startTime) / DURATION);
+      const k = easeInOutCubic(t);
+      scale = startScale + (targetScale - startScale) * k;
+      panX = startX + (targetX - startX) * k;
+      panY = startY + (targetY - startY) * k;
+      updateViewportTransform();
+
+      if (t < 1) {
+        viewAnimRaf = requestAnimationFrame(step);
+      } else {
+        viewAnimRaf = null;
+        highlightPerson(personId);
+      }
+    };
+    viewAnimRaf = requestAnimationFrame(step);
+    return true;
+  }
+
+  /**
+   * Sorotan singkat (cincin berdenyut) pada kartu anggota yang sedang difokuskan.
+   */
+  function highlightPerson(personId) {
+    const card = treeNodesLayer.querySelector(`.person-card[data-id="${CSS.escape(personId)}"]`);
+    if (!card) return;
+    card.classList.remove('focus-pulse');
+    void card.offsetWidth; // paksa reflow agar animasi bisa diulang
+    card.classList.add('focus-pulse');
+    card.addEventListener('animationend', () => card.classList.remove('focus-pulse'), { once: true });
+  }
+
+  // Berpindah antara desktop <-> mobile (mis. rotasi layar): hitung ulang tampilan
+  function onBreakpointChange() {
+    mobileViewInitialized = false;
+    setHeaderMenu(false);
+    renderTree();
+  }
+  if (mobileQuery.addEventListener) {
+    mobileQuery.addEventListener('change', onBreakpointChange);
+  } else if (mobileQuery.addListener) {
+    mobileQuery.addListener(onBreakpointChange); // browser lama (Safari < 14)
+  }
+
   function fitTreeToCanvas() {
     const canvas = document.getElementById('canvas-container');
     const nodesLayer = document.getElementById('tree-nodes-layer');
@@ -904,7 +1201,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Skala boleh sangat kecil untuk pohon besar agar semua kartu tetap terlihat
     // (tidak dibatasi batas zoom-out biasa). Simpan ke state agar pan/zoom berikutnya sinkron.
     scale = Math.min(
-      2.5,
+      MAX_SCALE,
       availableWidth / contentWidth,
       availableHeight / contentHeight
     );
@@ -917,6 +1214,7 @@ document.addEventListener('DOMContentLoaded', () => {
   canvasContainer.addEventListener('mousedown', (e) => {
     if (e.target.closest('.person-card') || e.target.closest('.couple-group') || e.target.closest('.action-popover')) return;
     isCanvasDragging = true;
+    cancelViewAnimation();
     canvasDragStartX = e.clientX - panX;
     canvasDragStartY = e.clientY - panY;
     canvasContainer.classList.add('grabbing');
@@ -925,8 +1223,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   canvasContainer.addEventListener('wheel', (e) => {
     e.preventDefault();
+    cancelViewAnimation();
     const zoomFactor = e.deltaY < 0 ? 1.1 : 0.9;
-    const newScale = Math.min(2.5, Math.max(0.35, scale * zoomFactor));
+    const newScale = Math.min(MAX_SCALE, Math.max(getMinScale(), scale * zoomFactor));
 
     const rect = canvasContainer.getBoundingClientRect();
     const mouseX = e.clientX - rect.left;
@@ -939,15 +1238,144 @@ document.addEventListener('DOMContentLoaded', () => {
     updateViewportTransform();
   }, { passive: false });
 
+  // ==========================================================================
+  // Sentuhan (touch): geser 1 jari = pan kanvas, 2 jari = pinch zoom (+ geser) di sekitar titik tengah jari.
+  // Ketukan pada kartu tetap membuka menu (browser mengirim 'click' untuk ketukan tanpa gerakan).
+  // Kartu tidak bisa di-drag lewat sentuhan; jari di atas kartu ikut menggeser kanvas.
+  // Kode mouse di atas tidak diubah (kecuali mengabaikan mousedown tiruan setelah ketukan).
+  // ==========================================================================
+  const TOUCH_MOVE_THRESHOLD = 6; // px; gerakan di bawah ini dianggap ketukan
+  let touchPanning = false;
+  let touchPanMoved = false;
+  let touchStartClientX = 0;
+  let touchStartClientY = 0;
+  let touchPanOffsetX = 0;
+  let touchPanOffsetY = 0;
+
+  // State pinch zoom
+  let pinching = false;
+  let pinchStartDistance = 1;
+  let pinchStartScale = 1;
+  let pinchAnchorX = 0; // titik pohon yang berada di bawah titik tengah dua jari
+  let pinchAnchorY = 0;
+
+  function touchMidpoint(touches) {
+    const rect = canvasContainer.getBoundingClientRect();
+    return {
+      x: (touches[0].clientX + touches[1].clientX) / 2 - rect.left,
+      y: (touches[0].clientY + touches[1].clientY) / 2 - rect.top,
+      distance: Math.hypot(
+        touches[0].clientX - touches[1].clientX,
+        touches[0].clientY - touches[1].clientY
+      )
+    };
+  }
+
+  function startPinch(touches) {
+    cancelViewAnimation();
+    closePopover();
+    const mid = touchMidpoint(touches);
+    pinching = true;
+    touchPanning = false;
+    pinchStartDistance = Math.max(1, mid.distance);
+    pinchStartScale = scale;
+    pinchAnchorX = (mid.x - panX) / scale;
+    pinchAnchorY = (mid.y - panY) / scale;
+    treeViewport.style.transition = 'none';
+  }
+
+  function updatePinch(touches) {
+    const mid = touchMidpoint(touches);
+    const newScale = pinchStartScale * (mid.distance / pinchStartDistance);
+    scale = Math.min(MAX_SCALE, Math.max(getMinScale(), newScale));
+    // Titik pohon yang tadi di bawah jari tetap berada di bawah titik tengah (ikut geser dua jari)
+    panX = mid.x - pinchAnchorX * scale;
+    panY = mid.y - pinchAnchorY * scale;
+    updateViewportTransform();
+  }
+
+  canvasContainer.addEventListener('touchstart', (e) => {
+    lastTouchTime = Date.now();
+
+    if (e.touches.length === 2) {
+      startPinch(e.touches);
+      return;
+    }
+    if (e.touches.length !== 1) return; // 3 jari atau lebih: abaikan
+
+    cancelViewAnimation();
+    const t = e.touches[0];
+    touchPanning = true;
+    touchPanMoved = false;
+    touchStartClientX = t.clientX;
+    touchStartClientY = t.clientY;
+    touchPanOffsetX = t.clientX - panX;
+    touchPanOffsetY = t.clientY - panY;
+
+    // Ikuti jari tanpa jeda transisi
+    treeViewport.style.transition = 'none';
+  }, { passive: true });
+
+  canvasContainer.addEventListener('touchmove', (e) => {
+    if (pinching) {
+      if (e.touches.length === 2) updatePinch(e.touches);
+      return;
+    }
+    if (!touchPanning || e.touches.length !== 1) return;
+    const t = e.touches[0];
+
+    if (!touchPanMoved) {
+      const moved = Math.hypot(t.clientX - touchStartClientX, t.clientY - touchStartClientY);
+      if (moved < TOUCH_MOVE_THRESHOLD) return;
+      touchPanMoved = true;
+      closePopover();
+    }
+
+    panX = t.clientX - touchPanOffsetX;
+    panY = t.clientY - touchPanOffsetY;
+    updateViewportTransform();
+  }, { passive: true });
+
+  function resetTouchGesture() {
+    pinching = false;
+    touchPanning = false;
+    treeViewport.style.transition = ''; // kembalikan transisi bawaan dari CSS
+  }
+
+  canvasContainer.addEventListener('touchend', (e) => {
+    lastTouchTime = Date.now();
+
+    // Satu jari terangkat saat pinch: lanjutkan pan dengan jari yang tersisa
+    if (pinching && e.touches.length === 1) {
+      const t = e.touches[0];
+      pinching = false;
+      touchPanning = true;
+      touchPanMoved = true; // sudah bergerak, tidak perlu ambang ketukan lagi
+      touchPanOffsetX = t.clientX - panX;
+      touchPanOffsetY = t.clientY - panY;
+      return;
+    }
+
+    if (e.touches.length === 0) resetTouchGesture();
+  });
+  canvasContainer.addEventListener('touchcancel', resetTouchGesture);
+
   document.getElementById('btn-zoom-in').addEventListener('click', () => {
-    scale = Math.min(2.5, scale * 1.2);
+    scale = Math.min(MAX_SCALE, scale * 1.2);
     updateViewportTransform();
   });
   document.getElementById('btn-zoom-out').addEventListener('click', () => {
-    scale = Math.max(0.35, scale / 1.2);
+    scale = Math.max(getMinScale(), scale / 1.2);
     updateViewportTransform();
   });
-  document.getElementById('btn-zoom-reset').addEventListener('click', () => requestAnimationFrame(fitTreeToCanvas));
+  // Tombol pusatkan: desktop = fit seluruh pohon ke layar; mobile = kembali ke anggota yang difokuskan
+  document.getElementById('btn-zoom-reset').addEventListener('click', () => {
+    if (isMobile()) {
+      recenterOnFocus();
+    } else {
+      requestAnimationFrame(fitTreeToCanvas);
+    }
+  });
 
   canvasContainer.addEventListener('click', (e) => {
     if (!e.target.closest('.person-card') && !e.target.closest('.couple-group') && !e.target.closest('.action-popover')) {
@@ -958,6 +1386,34 @@ document.addEventListener('DOMContentLoaded', () => {
   // ==========================================================================
   // Header Actions (Simpan, Buka JSON, Unduh Gambar)
   // ==========================================================================
+
+  // Menu burger (mobile): tombol aksi header tampil sebagai dropdown
+  const burgerBtn = document.getElementById('btn-burger');
+  const headerActions = document.getElementById('header-actions');
+
+  function setHeaderMenu(open) {
+    headerActions.classList.toggle('open', open);
+    burgerBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    burgerBtn.textContent = open ? '✕' : '☰';
+  }
+
+  burgerBtn.addEventListener('click', () => {
+    setHeaderMenu(!headerActions.classList.contains('open'));
+  });
+
+  // Memilih salah satu aksi menutup menu (handler tombol sendiri tetap berjalan lebih dulu)
+  headerActions.addEventListener('click', (e) => {
+    if (e.target.closest('.btn')) setHeaderMenu(false);
+  });
+
+  // Menyentuh/mengklik di luar menu (termasuk kanvas) atau menekan Escape menutup menu
+  document.addEventListener('pointerdown', (e) => {
+    if (!e.target.closest('#header-actions') && !e.target.closest('#btn-burger')) setHeaderMenu(false);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') setHeaderMenu(false);
+  });
+
   document.getElementById('btn-add-root').addEventListener('click', () => {
     openModal('add_first');
   });
@@ -985,6 +1441,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (confirm('Impor file akan mengganti data pohon saat ini. Lanjutkan?')) {
         tree.load(data);
         window.StorageModule.saveToStorage(data);
+        mobileViewInitialized = false; // data baru: pusatkan ulang tampilan mobile
         renderTree();
         window.ExportImageModule.showToast('📂 Data silsilah berhasil dimuat!');
       }

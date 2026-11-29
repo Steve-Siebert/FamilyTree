@@ -11,8 +11,9 @@ Seluruh antarmuka dan pesan aplikasi ditulis dalam bahasa Indonesia.
 - Penentuan hewan shio dan elemen otomatis dari tanggal lahir lengkap
 - Pergantian shio pada Januari/Februari dideteksi otomatis berdasarkan tanggal Tahun Baru Imlek
 - Tampilan silsilah otomatis yang tidak saling bertabrakan, dengan induk dipusatkan tepat di atas kartu anak
-- Pan, zoom, dan tombol pusatkan; pohon otomatis disesuaikan agar muat di layar setiap kali digambar ulang
+- Pan, zoom, dan tombol pusatkan; di desktop pohon otomatis disesuaikan agar muat di layar setiap kali digambar ulang
 - Geser kartu dengan efek karet: setelah dilepas, kartu melenting kembali ke posisi semula (posisi tidak disimpan)
+- Ramah ponsel (layar ≤ 768px): geser satu jari untuk pan, cubit dua jari untuk zoom, bar **Fokus ke:** (dropdown per generasi) untuk langsung menuju anggota tertentu, menu anggota berbentuk bottom sheet, dan form isian dari bawah layar
 - Statistik jumlah anggota menurut shio dan elemen
 - Penyimpanan otomatis di `localStorage` browser
 - Ekspor dan impor data keluarga dalam format JSON
@@ -48,9 +49,17 @@ Kemudian buka alamat yang ditampilkan oleh `serve`.
 2. Gunakan **Tambah Anggota** untuk menambahkan anggota pertama.
 3. Isi nama, jenis kelamin, dan tanggal lahir.
 4. Klik kartu anggota untuk membuka menu pasangan, anak, orang tua, edit, atau hapus.
-5. Gunakan zoom atau geser tampilan untuk menjelajahi pohon. Kartu yang digeser akan kembali ke tempatnya saat dilepas.
-6. Gunakan tombol 🎯 untuk memusatkan dan menyesuaikan pohon agar muat di layar.
+5. Gunakan zoom atau geser tampilan untuk menjelajahi pohon. Di desktop, kartu yang digeser akan kembali ke tempatnya saat dilepas.
+6. Gunakan tombol 🎯 untuk memusatkan tampilan: di desktop seluruh pohon disesuaikan agar muat di layar, di ponsel tampilan kembali ke anggota yang sedang difokuskan dengan zoom yang nyaman dibaca.
 7. Gunakan **Statistik** untuk melihat tabel jumlah anggota menurut shio dan elemen.
+
+### Di Ponsel (layar ≤ 768px)
+
+- Pohon **tidak** disesuaikan agar muat di layar (kartu jadi terlalu kecil). Tampilan awal berada di anggota pertama (akar pohon) dengan zoom 0,85.
+- Geser satu jari untuk menggeser kanvas, cubit dua jari untuk zoom (hingga 0,2×). Kartu tidak bisa digeser lewat sentuhan; mengetuk kartu membuka menu.
+- Pilih anggota pada bar **Fokus ke:** (dikelompokkan per generasi) untuk memusatkan tampilan ke anggota itu dengan sorotan singkat. Memilih ulang anggota yang sama tidak memicu apa-apa; gunakan tombol 🎯 untuk kembali ke anggota yang difokuskan.
+- Setelah menambah, mengubah, atau menghapus anggota, tampilan otomatis berpindah ke anggota terkait.
+- Tombol header (Statistik, Tambah Anggota, Simpan, Buka, Unduh Gambar) berada di menu burger (☰) di kanan atas; menu menutup saat memilih aksi, mengetuk di luar, atau menekan Escape.
 
 ### Menyimpan dan Membuka Data
 
@@ -62,7 +71,7 @@ Menghapus data browser dapat menghapus pohon yang tersimpan secara otomatis. Gun
 
 ### Mengunduh Gambar
 
-Klik **Unduh Gambar** untuk mengunduh pohon sebagai berkas PNG bernama `pohon-keluarga-<tanggal>.png`. Ekspor gambar memerlukan koneksi internet karena pustaka `html2canvas` dimuat dari CDN.
+Klik **Unduh Gambar** untuk mengunduh pohon sebagai berkas PNG bernama `pohon-keluarga-<tanggal>.png`. Ekspor gambar memerlukan koneksi internet karena pustaka `html2canvas` dimuat dari CDN. Di iOS Safari, gambar dapat terbuka di tab baru alih-alih langsung terunduh; tekan lama pada gambar untuk menyimpannya.
 
 ## Struktur Proyek
 
@@ -140,9 +149,9 @@ Tidak ada framework frontend, bundler, atau backend yang diperlukan.
 
 ## Batasan Saat Ini
 
-- Belum mendukung gestur sentuh dan mobile secara penuh
+- Gestur sentuh hanya untuk pan dan zoom; kartu tidak dapat digeser lewat sentuhan
 - Belum tersedia undo/redo
-- Belum tersedia pencarian anggota
+- Pencarian hanya berupa dropdown fokus (khusus ponsel); belum ada pencarian teks
 - Ekspor gambar memerlukan koneksi internet
 - Tabel penentuan Imlek dapat berbeda satu hari pada beberapa tahun yang sangat jarang
 
